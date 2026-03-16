@@ -15,6 +15,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
+        
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         .container {
@@ -31,7 +36,7 @@
         button {
             padding: 10px 20px;
             font-size: 16px;
-            border: 1px solid #cacaca;
+            border: 2px solid #ccc;
             border-radius: 8px;
             cursor: pointer;
         }
@@ -50,16 +55,60 @@
             color: red;
             margin-top: 10px;
         }
+
+        .form-error {
+            color: red;
+            margin-top: 10px;
+        }
+
+        .morse-form {
+            width: 100%;
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+
+            border: 2px solid #ccc;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        input {
+            padding: 10px;
+            font-size: 16px;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+        }
+
+        label {
+            font-weight: 500;
+        }
+
+        .status-box {
+            width: 100%;
+            border: 2px solid #ccc;
+            padding: 20px;
+            border-radius: 10px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <p>현재 상태: <strong class="status">로딩중?</strong></p>
+        <div class="status-box">
+            <p>현재 상태: <strong class="status">로딩중?</strong></p>
 
-        <button type="button" onclick="toggle()">
-            켜기/끄기
-        </button>
-        <p class="error"></p>
+            <button type="button" onclick="toggle()">
+                켜기/끄기
+            </button>
+            <p class="error"></p>
+        </div>
+
+        <form class="morse-form">
+            <label for="morse-input">모스 부호</label>
+            <input type="text" placeholder="...---..." id="morse-input" name="morse">
+            <button type="submit">전송</button>
+            <p class="form-error"></p>
+        </form>
     </div>
     <script>
         const errorElement = document.querySelector('.error');
@@ -69,6 +118,38 @@
         function showError(message) {
             errorElement.textContent = message;
         }
+
+        document.querySelector('.morse-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const formErrorElement = document.querySelector('.form-error');
+            formErrorElement.textContent = '';
+
+            const morseInput = document.getElementById('morse-input');
+            const morseCode = morseInput.value.trim();
+
+            if (!morseCode) {
+                formErrorElement.textContent = '모스 부호를 입력해주세요.';
+                return;
+            }
+
+            try {
+                const response = await fetch('/morse', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ morse: morseCode })
+                });
+                const result = await response.json();
+                if (result.error) {
+                    formErrorElement.textContent = '에러!: ' + result.error;
+                } else {
+                    morseInput.value = '';
+                }
+            } catch (error) {
+                formErrorElement.textContent = '네트워크 에러가 발생했습니다.';
+            }
+        });
 
         function setStatus(status) {
             currentStatus = status;
