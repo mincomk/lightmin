@@ -113,9 +113,9 @@ docker-compose up -d --force-recreate
 
 ### Common Issues
 
-1. **Port 80 already in use:**
+1. **Port already in use:**
    - Stop other web servers (Apache, nginx, etc.)
-   - Or modify `docker-compose.yml` to use a different port (e.g., `8080:80`)
+   - Or change the `EXTERNAL_PORT` in your `.env` file (e.g., `EXTERNAL_PORT=8080`) and restart the containers.
 
 2. **Device connection errors:**
    - Verify device IPs in `.env` file

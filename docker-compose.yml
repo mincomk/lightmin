@@ -47,7 +47,7 @@ services:
     container_name: lightmin-nginx
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "${EXTERNAL_PORT:-80}:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     # Note: Podman may not support HEALTHCHECK - basic monitoring via logs
