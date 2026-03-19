@@ -38,7 +38,7 @@ export class WebSocketService {
         return `${protocol}//${host}:10308/ws`;
       }
       
-      // In production, assume frontend is served by backend
+      // In production, use nginx proxy WebSocket endpoint
       const port = window.location.port;
       const fullHost = port ? `${host}:${port}` : host;
       return `${protocol}//${fullHost}/ws`;

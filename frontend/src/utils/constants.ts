@@ -1,7 +1,7 @@
 import type { TemperaturePreset } from '../types/lights';
 
 // API Configuration
-export const API_BASE_URL = 'http://localhost:10308';
+export const API_BASE_URL = '/api';
 
 export const API_ENDPOINTS = {
   // Minco Light

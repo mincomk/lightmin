@@ -3,14 +3,12 @@ import 'dotenv/config'
 import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import cors from '@fastify/cors'
-import fastifyStatic from '@fastify/static'
 import z from 'zod'
 import { createRealMincoLight } from './light.js'
 import { createRealMiLamp, type MiLamp, type MiLampColor } from './mi.js'
 import { MiLampTimeoutError, MiLampConnectionError } from './mi-timeout.js'
 import { PollingCoordinator } from './polling-coordinator.js'
 import { WebSocketManager } from './websocket-manager.js'
-import { join } from 'node:path'
 
 const unitTimeMs = 1000
 const restTimeMs = unitTimeMs
@@ -54,11 +52,6 @@ const miLampPowerSchema = z.object({
 
 const fastify = Fastify({
     logger: true,
-})
-
-await fastify.register(fastifyStatic, {
-    root: join(process.cwd(), 'public'),
-    prefix: '/',
 })
 
 await fastify.register(cors, {

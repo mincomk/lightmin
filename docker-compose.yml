@@ -6,6 +6,9 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    image: lightmin-backend:latest
     container_name: lightmin-backend
     restart: unless-stopped
     environment:
@@ -18,12 +21,7 @@ services:
       LIGHT_ID: ${LIGHT_ID}
       COLORLIGHT1_IP: ${COLORLIGHT1_IP}
       COLORLIGHT1_TOKEN: ${COLORLIGHT1_TOKEN}
-    healthcheck:
-      test: ["CMD-SHELL", "node -e \"const http = require('http'); const options = { hostname: 'localhost', port: 3000, path: '/system/status', method: 'GET', timeout: 5000 }; const req = http.request(options, (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }); req.on('error', () => process.exit(1)); req.on('timeout', () => process.exit(1)); req.end();\""]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
+    # Note: Podman may not support HEALTHCHECK - monitoring via nginx
     networks:
       - lightmin-network
     # No external ports - only accessible via nginx
@@ -33,14 +31,12 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    image: lightmin-frontend:latest
     container_name: lightmin-frontend
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost/health || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 5s
+    # Note: Podman may not support HEALTHCHECK - monitoring via nginx
     networks:
       - lightmin-network
     # No external ports - only accessible via nginx
@@ -54,19 +50,12 @@ services:
       - "80:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost/health || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 5s
+    # Note: Podman may not support HEALTHCHECK - basic monitoring via logs
     networks:
       - lightmin-network
     depends_on:
-      backend:
-        condition: service_healthy
-      frontend:
-        condition: service_healthy
+      - backend
+      - frontend
 
 # Network configuration
 networks:
