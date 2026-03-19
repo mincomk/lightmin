@@ -41,7 +41,7 @@ export class WebSocketService {
       // In production, use nginx proxy WebSocket endpoint
       const port = window.location.port;
       const fullHost = port ? `${host}:${port}` : host;
-      return `${protocol}//${fullHost}/ws`;
+      return `${protocol}//${fullHost}/api/ws`;
     };
     
     this.config = {
