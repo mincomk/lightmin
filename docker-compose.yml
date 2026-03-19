@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # Backend API Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lightmin-backend
+    restart: unless-stopped
+    environment:
+      # Internal configuration
+      PORT: 3000
+      NODE_ENV: production
+      # Device configuration from .env file
+      LIGHT_BASE_URL: ${LIGHT_BASE_URL}
+      LIGHT_TOKEN: ${LIGHT_TOKEN}
+      LIGHT_ID: ${LIGHT_ID}
+      COLORLIGHT1_IP: ${COLORLIGHT1_IP}
+      COLORLIGHT1_TOKEN: ${COLORLIGHT1_TOKEN}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"const http = require('http'); const options = { hostname: 'localhost', port: 3000, path: '/system/status', method: 'GET', timeout: 5000 }; const req = http.request(options, (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }); req.on('error', () => process.exit(1)); req.on('timeout', () => process.exit(1)); req.end();\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - lightmin-network
+    # No external ports - only accessible via nginx
+
+  # Frontend Static Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: lightmin-frontend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    networks:
+      - lightmin-network
+    # No external ports - only accessible via nginx
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: lightmin-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    networks:
+      - lightmin-network
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+
+# Network configuration
+networks:
+  lightmin-network:
+    driver: bridge
+    name: lightmin-network
+
+# Optional: Add volumes for persistent data if needed in the future
+# volumes:
+#   lightmin-data:
