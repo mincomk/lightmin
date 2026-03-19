@@ -328,10 +328,49 @@ All endpoints may return error responses with the following format:
 }
 ```
 
+**Mi Lamp Timeout Errors (408):**
+```json
+{
+  "error": "Mi Lamp operation timed out - device may be unresponsive",
+  "timeout": true
+}
+```
+
+**Mi Lamp Connection Errors (503):**
+```json
+{
+  "error": "Mi Lamp connection failed - device may be offline", 
+  "connection": true
+}
+```
+
 ### Common Error Codes
 
 - `400 Bad Request`: Invalid request body or parameters
+- `408 Request Timeout`: Mi Lamp device timed out (100ms for reads, 500ms for writes)
 - `500 Internal Server Error`: Hardware communication failure
+- `503 Service Unavailable`: Mi Lamp device connection failed
+
+### Timeout Behavior
+
+The Mi Lamp API implements aggressive timeout and retry logic for responsive UI:
+
+**Read Operations** (status polling):
+- Timeout: 100ms
+- Retries: 3 attempts  
+- Delay: 50ms between retries
+- Total max time: ~300ms
+
+**Write Operations** (user commands):
+- Timeout: 500ms
+- Retries: 3 attempts
+- Delay: 50ms between retries  
+- Total max time: ~1600ms
+
+If operations consistently timeout, check:
+1. Device IP address and network connectivity
+2. Device power status
+3. Network latency to the device
 
 ---
 

@@ -7,6 +7,7 @@ import fastifyStatic from '@fastify/static'
 import z from 'zod'
 import { createRealMincoLight } from './light.js'
 import { createRealMiLamp, type MiLamp, type MiLampColor } from './mi.js'
+import { MiLampTimeoutError, MiLampConnectionError } from './mi-timeout.js'
 import { join } from 'node:path'
 
 const unitTimeMs = 1000
@@ -217,9 +218,21 @@ fastify.post('/mi-lamp/color', async (request, reply) => {
         })
     } catch (error) {
         request.log.error(error)
-        return reply.status(500).send({
-            error: 'Failed to set Mi Lamp color',
-        })
+        
+        // Handle timeout and connection errors specifically
+        if (error instanceof MiLampTimeoutError) {
+            return reply.status(408).send({
+                error: 'Mi Lamp operation timed out. Please try again.',
+            })
+        } else if (error instanceof MiLampConnectionError) {
+            return reply.status(503).send({
+                error: 'Mi Lamp connection failed. Check device connectivity.',
+            })
+        } else {
+            return reply.status(500).send({
+                error: 'Failed to set Mi Lamp color',
+            })
+        }
     }
 })
 

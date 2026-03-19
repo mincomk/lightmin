@@ -175,6 +175,61 @@
             background: #4CAF50;
             color: white;
         }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #ccc;
+            border-radius: 50%;
+            border-top-color: #4CAF50;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 8px;
+        }
+
+        .spinner.small {
+            width: 12px;
+            height: 12px;
+            border-width: 2px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Loading states */
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .slider-group.loading {
+            position: relative;
+        }
+
+        .slider-group .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .status-loading {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .color-wheel.loading {
+            opacity: 0.5;
+            cursor: wait;
+        }
     </style>
 </head>
 <body>
@@ -209,11 +264,11 @@
         <!-- Mi Lamp Tab -->
         <div id="milamp-tab" class="tab-content">
             <div class="status-box">
-                <p>전원: <strong class="milamp-power">로딩중?</strong></p>
+                <p>전원: <strong class="milamp-power status-loading">로딩중?</strong></p>
                 <p>밝기: <strong class="milamp-brightness">-</strong>%</p>
                 <p>색상: <strong class="milamp-color">-</strong></p>
 
-                <button type="button" onclick="toggleMiLamp()">
+                <button type="button" onclick="toggleMiLamp()" id="milamp-power-btn">
                     켜기/끄기
                 </button>
                 <p class="milamp-error"></p>
@@ -232,15 +287,15 @@
                 <!-- Controls -->
                 <div class="color-controls">
                     <!-- Brightness slider -->
-                    <div class="slider-group">
+                    <div class="slider-group" id="brightness-group">
                         <label>밝기: <span id="brightness-value">50</span>%</label>
-                        <input type="range" id="brightness" min="0" max="100" value="50" oninput="updateBrightness(this.value)">
+                        <input type="range" id="brightness" min="0" max="100" value="50" oninput="updateBrightnessDisplay(this.value)">
                     </div>
 
                     <!-- Temperature slider (only shown in temperature mode) -->
                     <div class="slider-group" id="temperature-control" style="display: none;">
                         <label>색온도: <span id="temperature-value">3000</span>K</label>
-                        <input type="range" id="temperature" min="1700" max="6500" value="3000" oninput="updateTemperature(this.value)">
+                        <input type="range" id="temperature" min="1700" max="6500" value="3000" oninput="updateTemperatureDisplay(this.value)">
                     </div>
                 </div>
             </div>
@@ -255,6 +310,12 @@
         let currentHue = 0;
         let currentSaturation = 1;
         let currentValue = 1;
+
+        // Slider state tracking
+        let currentSliderBrightness = 50;
+        let currentSliderTemperature = 3000;
+        let lastKnownBrightness = 50;
+        let lastKnownTemperature = 3000;
 
         // Tab switching
         function switchTab(tabName) {
@@ -371,17 +432,34 @@
             setMiLampColor({ mode: 'color', rgb: rgb });
         }
 
-        // Update brightness
-        function updateBrightness(value) {
+        // Update brightness display only (for real-time feedback)
+        function updateBrightnessDisplay(value) {
             document.getElementById('brightness-value').textContent = value;
-            setMiLampBrightness(parseInt(value));
+            // Store the current slider value for background comparison
+            currentSliderBrightness = parseInt(value);
         }
 
-        // Update temperature
-        function updateTemperature(value) {
+        // Update temperature display only (for real-time feedback) 
+        function updateTemperatureDisplay(value) {
             document.getElementById('temperature-value').textContent = value;
-            if (currentColorMode === 'temperature') {
-                setMiLampColor({ mode: 'temperature', kelvin: parseInt(value) });
+            // Store the current slider value for background comparison
+            currentSliderTemperature = parseInt(value);
+        }
+
+        // Background polling to detect slider changes
+        function checkSliderChanges() {
+            // Check brightness changes
+            if (currentSliderBrightness !== lastKnownBrightness) {
+                console.log(`Brightness changed from ${lastKnownBrightness} to ${currentSliderBrightness}`);
+                lastKnownBrightness = currentSliderBrightness;
+                setMiLampBrightness(currentSliderBrightness);
+            }
+
+            // Check temperature changes (only in temperature mode)
+            if (currentColorMode === 'temperature' && currentSliderTemperature !== lastKnownTemperature) {
+                console.log(`Temperature changed from ${lastKnownTemperature} to ${currentSliderTemperature}`);
+                lastKnownTemperature = currentSliderTemperature;
+                setMiLampColor({ mode: 'temperature', kelvin: currentSliderTemperature });
             }
         }
 
@@ -456,9 +534,23 @@
                     }
                     document.querySelector('.milamp-color').textContent = colorText;
                     
-                    // Update controls
-                    document.getElementById('brightness').value = result.brightness;
-                    document.getElementById('brightness-value').textContent = result.brightness;
+                    // Update sliders only if user is not currently adjusting them
+                    const brightnessSlider = document.getElementById('brightness');
+                    const tempSlider = document.getElementById('temperature');
+                    
+                    if (result.brightness !== currentSliderBrightness) {
+                        brightnessSlider.value = result.brightness;
+                        document.getElementById('brightness-value').textContent = result.brightness;
+                        lastKnownBrightness = result.brightness;
+                        currentSliderBrightness = result.brightness;
+                    }
+                    
+                    if (result.color.mode === 'temperature' && result.color.kelvin !== currentSliderTemperature) {
+                        tempSlider.value = result.color.kelvin;
+                        document.getElementById('temperature-value').textContent = result.color.kelvin;
+                        lastKnownTemperature = result.color.kelvin;
+                        currentSliderTemperature = result.color.kelvin;
+                    }
                 }
             } catch (error) {
                 showMiLampError('네트워크 에러가 발생했습니다.');
@@ -565,6 +657,9 @@
                 updateMiLampStatus();
             }
         }, 1000);
+        
+        // Background polling for slider changes
+        setInterval(checkSliderChanges, 500); // Check every 500ms
     </script>
 </body>
 </html>

@@ -1,4 +1,5 @@
 import * as miio from "miio-api";
+import { MiLampDeviceWrapper, createWrappedMiLamp } from "./mi-timeout.js";
 
 export type MiLampColor = { mode: "temperature", kelvin: number } | { mode: "color", rgb: number }
 
@@ -35,11 +36,11 @@ export const createMockMiLamp = (): MiLamp => {
 }
 
 export const createRealMiLamp = async (address: string, token: string): Promise<MiLamp> => {
-    const device = await miio.device({ address, token })
+    const deviceWrapper = await createWrappedMiLamp(address, token)
 
     return {
         color: async () => {
-            const [mode, rgb, ct] = await device.call("get_prop", ["color_mode", "rgb", "ct"]) as [number, number, number]
+            const [mode, rgb, ct] = await deviceWrapper.read<[number, number, number]>(["color_mode", "rgb", "ct"])
             if (mode === 1) {
                 return { mode: "color", rgb } as MiLampColor
             } else {
@@ -47,26 +48,26 @@ export const createRealMiLamp = async (address: string, token: string): Promise<
             }
         },
         brightness: async () => {
-            const [brightness] = await device.call("get_prop", ["bright"]) as [number]
+            const [brightness] = await deviceWrapper.read<[number]>(["bright"])
             return brightness
         },
         power: async () => {
-            const [power] = await device.call("get_prop", ["power"]) as [string]
+            const [power] = await deviceWrapper.read<[string]>(["power"])
             return power === "on"
         },
 
         setColor: async (color, smoothMs) => {
             if (color.mode === "color") {
-                await device.call("set_rgb", [color.rgb, getSmoothMode(smoothMs), smoothMs])
+                await deviceWrapper.write("set_rgb", [color.rgb, getSmoothMode(smoothMs), smoothMs])
             } else {
-                await device.call("set_ct_abx", [color.kelvin, getSmoothMode(smoothMs), smoothMs])
+                await deviceWrapper.write("set_ct_abx", [color.kelvin, getSmoothMode(smoothMs), smoothMs])
             }
         },
         setBrightness: async (brightness, smoothMs) => {
-            await device.call("set_bright", [brightness, getSmoothMode(smoothMs), smoothMs])
+            await deviceWrapper.write("set_bright", [brightness, getSmoothMode(smoothMs), smoothMs])
         },
         setPower: async (power, smoothMs) => {
-            await device.call("set_power", [power ? "on" : "off", getSmoothMode(smoothMs), smoothMs])
+            await deviceWrapper.write("set_power", [power ? "on" : "off", getSmoothMode(smoothMs), smoothMs])
         },
     }
 }
