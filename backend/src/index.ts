@@ -8,6 +8,8 @@ import z from 'zod'
 import { createRealMincoLight } from './light.js'
 import { createRealMiLamp, type MiLamp, type MiLampColor } from './mi.js'
 import { MiLampTimeoutError, MiLampConnectionError } from './mi-timeout.js'
+import { PollingCoordinator } from './polling-coordinator.js'
+import { WebSocketManager } from './websocket-manager.js'
 import { join } from 'node:path'
 
 const unitTimeMs = 1000
@@ -66,6 +68,31 @@ await fastify.register(websocket)
 
 const light = createRealMincoLight(process.env.LIGHT_BASE_URL!, process.env.LIGHT_TOKEN!, process.env.LIGHT_ID!)
 const miLamp = await createRealMiLamp(process.env.COLORLIGHT1_IP!, process.env.COLORLIGHT1_TOKEN!)
+
+// Initialize real-time polling and WebSocket system
+const pollingCoordinator = new PollingCoordinator()
+await pollingCoordinator.initialize(light, miLamp)
+
+const webSocketManager = new WebSocketManager(fastify, pollingCoordinator.getEventEmitter())
+await webSocketManager.initialize()
+
+// Start polling system
+await pollingCoordinator.start()
+
+// Graceful shutdown handling
+process.on('SIGINT', async () => {
+    console.log('Received SIGINT, shutting down gracefully...')
+    await pollingCoordinator.stop()
+    await webSocketManager.shutdown()
+    process.exit(0)
+})
+
+process.on('SIGTERM', async () => {
+    console.log('Received SIGTERM, shutting down gracefully...')
+    await pollingCoordinator.stop()
+    await webSocketManager.shutdown()
+    process.exit(0)
+})
 
 let morseUsing = false
 fastify.post('/status', async (request, reply) => {
@@ -131,11 +158,21 @@ fastify.post('/pattern', async (request, reply) => {
             success: true,
         })
 
+        // Notify polling system that pattern operation started
+        pollingCoordinator.notifyPatternOperation('start')
+
         await playPattern(firstValue, pattern)
         morseUsing = false
+        
+        // Notify polling system that pattern operation completed
+        pollingCoordinator.notifyPatternOperation('complete')
     } catch (error) {
         request.log.error(error)
         morseUsing = false
+        
+        // Notify polling system that pattern operation failed
+        pollingCoordinator.notifyPatternOperation('failed')
+        
         return reply.status(500).send({
             error: 'Failed to play pattern',
         })
@@ -167,11 +204,21 @@ fastify.post('/morse', async (request, reply) => {
             success: true,
         })
 
+        // Notify polling system that morse operation started
+        pollingCoordinator.notifyMorseOperation('start')
+
         await playPattern(true, pattern)
         morseUsing = false
+        
+        // Notify polling system that morse operation completed
+        pollingCoordinator.notifyMorseOperation('complete')
     } catch (error) {
         request.log.error(error)
         morseUsing = false
+        
+        // Notify polling system that morse operation failed
+        pollingCoordinator.notifyMorseOperation('failed')
+        
         return reply.status(500).send({
             error: 'Failed to play morse code',
         })
@@ -369,6 +416,32 @@ fastify.get('/lights/status', async (request, reply) => {
         request.log.error(error)
         return reply.status(500).send({
             error: 'Failed to get lights status',
+        })
+    }
+})
+
+// Real-time system status and metrics
+fastify.get('/system/status', async (request, reply) => {
+    try {
+        const pollingStatus = pollingCoordinator.getPollingStatus()
+        const healthStatus = pollingCoordinator.getHealthStatus()
+        const metrics = pollingCoordinator.getMetrics()
+        const websocketStatus = webSocketManager.getConnectionState()
+
+        return reply.send({
+            polling: {
+                running: pollingCoordinator.running,
+                devices: pollingStatus,
+                health: healthStatus,
+                metrics: metrics
+            },
+            websocket: websocketStatus,
+            timestamp: Date.now()
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to get system status',
         })
     }
 })

@@ -1,4 +1,6 @@
 import { useTheme, Button } from '../ui';
+import { ConnectionStatus } from '../ui/ConnectionStatus';
+import { RealtimeIndicator } from '../ui/RealtimeIndicator';
 import type { BaseComponentProps } from '../../types/ui';
 
 interface DashboardProps extends BaseComponentProps {
@@ -51,9 +53,15 @@ export function Dashboard({
       {/* Header */}
       <header className={headerClasses}>
         <div className={headerContentClasses}>
-          <h1 className={titleClasses}>{title}</h1>
+          <div className="flex items-center space-x-4">
+            <h1 className={titleClasses}>{title}</h1>
+            <ConnectionStatus />
+          </div>
           
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            {/* Real-time activity indicator */}
+            <RealtimeIndicator />
+            
             {/* Theme Toggle Button */}
             <Button
               variant="ghost"
