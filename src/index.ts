@@ -6,6 +6,7 @@ import cors from '@fastify/cors'
 import fastifyStatic from '@fastify/static'
 import z from 'zod'
 import { createRealMincoLight } from './light.js'
+import { createRealMiLamp, type MiLamp, type MiLampColor } from './mi.js'
 import { join } from 'node:path'
 
 const unitTimeMs = 1000
@@ -24,6 +25,30 @@ const morseSchema = z.object({
     morse: z.string().regex(/^[.-]+$/),
 })
 
+// Mi Lamp schemas
+const miLampColorSchema = z.union([
+    z.object({
+        mode: z.literal('color'),
+        rgb: z.number().int().min(0).max(0xffffff),
+        smoothMs: z.number().int().min(0).optional().default(0),
+    }),
+    z.object({
+        mode: z.literal('temperature'),
+        kelvin: z.number().int().min(1700).max(6500),
+        smoothMs: z.number().int().min(0).optional().default(0),
+    }),
+])
+
+const miLampBrightnessSchema = z.object({
+    brightness: z.number().int().min(0).max(100),
+    smoothMs: z.number().int().min(0).optional().default(0),
+})
+
+const miLampPowerSchema = z.object({
+    power: z.boolean(),
+    smoothMs: z.number().int().min(0).optional().default(0),
+})
+
 const fastify = Fastify({
     logger: true,
 })
@@ -39,6 +64,7 @@ await fastify.register(cors, {
 await fastify.register(websocket)
 
 const light = createRealMincoLight(process.env.LIGHT_BASE_URL!, process.env.LIGHT_TOKEN!, process.env.LIGHT_ID!)
+const miLamp = await createRealMiLamp(process.env.COLORLIGHT1_IP!, process.env.COLORLIGHT1_TOKEN!)
 
 let morseUsing = false
 fastify.post('/status', async (request, reply) => {
@@ -171,6 +197,168 @@ function generatePatternFromMorse(morse: string): number[] {
     }
     return pattern
 }
+
+// Mi Lamp endpoints
+fastify.post('/mi-lamp/color', async (request, reply) => {
+    const result = miLampColorSchema.safeParse(request.body)
+
+    if (!result.success) {
+        return reply.status(400).send({
+            error: 'Invalid request body',
+        })
+    }
+
+    const { smoothMs, ...color } = result.data
+
+    try {
+        await miLamp.setColor(color as MiLampColor, smoothMs)
+        return reply.send({
+            success: true,
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to set Mi Lamp color',
+        })
+    }
+})
+
+fastify.get('/mi-lamp/color', async (request, reply) => {
+    try {
+        const color = await miLamp.color()
+        return reply.send({
+            color,
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to get Mi Lamp color',
+        })
+    }
+})
+
+fastify.post('/mi-lamp/brightness', async (request, reply) => {
+    const result = miLampBrightnessSchema.safeParse(request.body)
+
+    if (!result.success) {
+        return reply.status(400).send({
+            error: 'Invalid request body',
+        })
+    }
+
+    const { brightness, smoothMs } = result.data
+
+    console.log(brightness, smoothMs)
+
+    try {
+        await miLamp.setBrightness(brightness, smoothMs)
+        return reply.send({
+            success: true,
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to set Mi Lamp brightness',
+        })
+    }
+})
+
+fastify.get('/mi-lamp/brightness', async (request, reply) => {
+    try {
+        const brightness = await miLamp.brightness()
+        return reply.send({
+            brightness,
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to get Mi Lamp brightness',
+        })
+    }
+})
+
+fastify.post('/mi-lamp/power', async (request, reply) => {
+    const result = miLampPowerSchema.safeParse(request.body)
+
+    if (!result.success) {
+        return reply.status(400).send({
+            error: 'Invalid request body',
+        })
+    }
+
+    const { power, smoothMs } = result.data
+
+    try {
+        await miLamp.setPower(power, smoothMs)
+        return reply.send({
+            success: true,
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to set Mi Lamp power',
+        })
+    }
+})
+
+fastify.get('/mi-lamp/power', async (request, reply) => {
+    try {
+        const power = await miLamp.power()
+        return reply.send({
+            power,
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to get Mi Lamp power',
+        })
+    }
+})
+
+fastify.get('/mi-lamp/status', async (request, reply) => {
+    try {
+        const [power, brightness, color] = await Promise.all([
+            miLamp.power(),
+            miLamp.brightness(),
+            miLamp.color(),
+        ])
+        return reply.send({
+            power,
+            brightness,
+            color,
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to get Mi Lamp status',
+        })
+    }
+})
+
+// Unified lights status
+fastify.get('/lights/status', async (request, reply) => {
+    try {
+        const [mincoStatus, miLampPower, miLampBrightness, miLampColor] = await Promise.all([
+            light.status(),
+            miLamp.power(),
+            miLamp.brightness(),
+            miLamp.color(),
+        ])
+        return reply.send({
+            minco: mincoStatus,
+            milamp: {
+                power: miLampPower,
+                brightness: miLampBrightness,
+                color: miLampColor,
+            },
+        })
+    } catch (error) {
+        request.log.error(error)
+        return reply.status(500).send({
+            error: 'Failed to get lights status',
+        })
+    }
+})
 
 fastify.listen({ port: parseInt(process.env.PORT ?? '3000'), host: '0.0.0.0' }, (err, address) => {
     if (err) {

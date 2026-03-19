@@ -90,36 +90,390 @@
             padding: 20px;
             border-radius: 10px;
         }
+
+        /* Tab styling */
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid #ccc;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: #e0e0e0;
+            border: 2px solid #ccc;
+            border-bottom: none;
+            margin-right: 5px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .tab.active {
+            background: #f0f0f0;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Mi Lamp controls */
+        .color-picker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        #color-wheel {
+            border: 2px solid #ccc;
+            border-radius: 50%;
+            cursor: crosshair;
+        }
+
+        .color-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .slider-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .slider-group input[type="range"] {
+            width: 100%;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .mode-selector button {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .mode-selector button.active {
+            background: #4CAF50;
+            color: white;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h2>밍코방 조명은 공공재</h2>
-        <div class="status-box">
-            <p>현재 상태: <strong class="status">로딩중?</strong></p>
-
-            <button type="button" onclick="toggle()">
-                켜기/끄기
-            </button>
-            <p class="error"></p>
+        
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('minco')">일반 조명</div>
+            <div class="tab" onclick="switchTab('milamp')">컬러 조명</div>
         </div>
 
-        <form class="morse-form">
-            <label for="morse-input">모스 부호</label>
-            <input type="text" placeholder="...---..." id="morse-input" name="morse">
-            <button type="submit">전송</button>
-            <p class="form-error"></p>
-        </form>
+        <!-- Minco Light Tab -->
+        <div id="minco-tab" class="tab-content active">
+            <div class="status-box">
+                <p>현재 상태: <strong class="status">로딩중?</strong></p>
+
+                <button type="button" onclick="toggle()">
+                    켜기/끄기
+                </button>
+                <p class="error"></p>
+            </div>
+
+            <form class="morse-form">
+                <label for="morse-input">모스 부호</label>
+                <input type="text" placeholder="...---..." id="morse-input" name="morse">
+                <button type="submit">전송</button>
+                <p class="form-error"></p>
+            </form>
+        </div>
+
+        <!-- Mi Lamp Tab -->
+        <div id="milamp-tab" class="tab-content">
+            <div class="status-box">
+                <p>전원: <strong class="milamp-power">로딩중?</strong></p>
+                <p>밝기: <strong class="milamp-brightness">-</strong>%</p>
+                <p>색상: <strong class="milamp-color">-</strong></p>
+
+                <button type="button" onclick="toggleMiLamp()">
+                    켜기/끄기
+                </button>
+                <p class="milamp-error"></p>
+            </div>
+
+            <div class="color-picker">
+                <!-- Mode selector -->
+                <div class="mode-selector">
+                    <button type="button" id="color-mode" class="active" onclick="setColorMode('color')">색상</button>
+                    <button type="button" id="temperature-mode" onclick="setColorMode('temperature')">색온도</button>
+                </div>
+
+                <!-- Color wheel (only shown in color mode) -->
+                <canvas id="color-wheel" width="200" height="200"></canvas>
+
+                <!-- Controls -->
+                <div class="color-controls">
+                    <!-- Brightness slider -->
+                    <div class="slider-group">
+                        <label>밝기: <span id="brightness-value">50</span>%</label>
+                        <input type="range" id="brightness" min="0" max="100" value="50" oninput="updateBrightness(this.value)">
+                    </div>
+
+                    <!-- Temperature slider (only shown in temperature mode) -->
+                    <div class="slider-group" id="temperature-control" style="display: none;">
+                        <label>색온도: <span id="temperature-value">3000</span>K</label>
+                        <input type="range" id="temperature" min="1700" max="6500" value="3000" oninput="updateTemperature(this.value)">
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     <script>
         const errorElement = document.querySelector('.error');
+        const miLampErrorElement = document.querySelector('.milamp-error');
 
         let currentStatus;
+        let currentColorMode = 'color';
+        let currentHue = 0;
+        let currentSaturation = 1;
+        let currentValue = 1;
+
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected tab content
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+
+            // Initialize color wheel if Mi Lamp tab is selected
+            if (tabName === 'milamp') {
+                setTimeout(initColorWheel, 100);
+                updateMiLampStatus();
+            }
+        }
+
+        // Color mode switching
+        function setColorMode(mode) {
+            currentColorMode = mode;
+            
+            // Update button states
+            document.getElementById('color-mode').classList.toggle('active', mode === 'color');
+            document.getElementById('temperature-mode').classList.toggle('active', mode === 'temperature');
+            
+            // Show/hide controls
+            document.getElementById('color-wheel').style.display = mode === 'color' ? 'block' : 'none';
+            document.getElementById('temperature-control').style.display = mode === 'temperature' ? 'block' : 'none';
+        }
+
+        // HSV to RGB conversion
+        function hsvToRgb(h, s, v) {
+            let r, g, b;
+            const i = Math.floor(h * 6);
+            const f = h * 6 - i;
+            const p = v * (1 - s);
+            const q = v * (1 - f * s);
+            const t = v * (1 - (1 - f) * s);
+
+            switch (i % 6) {
+                case 0: r = v, g = t, b = p; break;
+                case 1: r = q, g = v, b = p; break;
+                case 2: r = p, g = v, b = t; break;
+                case 3: r = p, g = q, b = v; break;
+                case 4: r = t, g = p, b = v; break;
+                case 5: r = v, g = p, b = q; break;
+            }
+
+            return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+        }
+
+        // RGB to number
+        function rgbToNumber(r, g, b) {
+            return (r << 16) | (g << 8) | b;
+        }
+
+        // Initialize color wheel
+        function initColorWheel() {
+            const canvas = document.getElementById('color-wheel');
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 90;
+
+            // Draw color wheel
+            for (let angle = 0; angle < 360; angle++) {
+                const startAngle = (angle - 1) * Math.PI / 180;
+                const endAngle = angle * Math.PI / 180;
+                
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.lineWidth = 20;
+                
+                const hue = angle / 360;
+                const [r, g, b] = hsvToRgb(hue, 1, 1);
+                ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.stroke();
+            }
+
+            // Add click handler
+            canvas.addEventListener('click', function(e) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left - centerX;
+                const y = e.clientY - rect.top - centerY;
+                
+                const angle = Math.atan2(y, x);
+                let hue = (angle + Math.PI) / (2 * Math.PI);
+                if (hue < 0) hue += 1;
+                
+                const distance = Math.sqrt(x * x + y * y);
+                if (distance >= 70 && distance <= 110) {
+                    currentHue = hue;
+                    updateColorFromWheel();
+                }
+            });
+        }
+
+        // Update color from wheel selection
+        function updateColorFromWheel() {
+            if (currentColorMode !== 'color') return;
+            
+            const [r, g, b] = hsvToRgb(currentHue, currentSaturation, currentValue);
+            const rgb = rgbToNumber(r, g, b);
+            
+            setMiLampColor({ mode: 'color', rgb: rgb });
+        }
+
+        // Update brightness
+        function updateBrightness(value) {
+            document.getElementById('brightness-value').textContent = value;
+            setMiLampBrightness(parseInt(value));
+        }
+
+        // Update temperature
+        function updateTemperature(value) {
+            document.getElementById('temperature-value').textContent = value;
+            if (currentColorMode === 'temperature') {
+                setMiLampColor({ mode: 'temperature', kelvin: parseInt(value) });
+            }
+        }
+
+        // Mi Lamp API functions
+        async function setMiLampColor(color) {
+            try {
+                const response = await fetch('/mi-lamp/color', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(color)
+                });
+                const result = await response.json();
+                if (result.error) {
+                    showMiLampError('에러!: ' + result.error);
+                }
+            } catch (error) {
+                showMiLampError('네트워크 에러가 발생했습니다.');
+            }
+        }
+
+        async function setMiLampBrightness(brightness) {
+            try {
+                const response = await fetch('/mi-lamp/brightness', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ brightness })
+                });
+                const result = await response.json();
+                if (result.error) {
+                    showMiLampError('에러!: ' + result.error);
+                }
+            } catch (error) {
+                showMiLampError('네트워크 에러가 발생했습니다.');
+            }
+        }
+
+        async function toggleMiLamp() {
+            const powerElement = document.querySelector('.milamp-power');
+            const currentPower = powerElement.textContent === '켜짐';
+            
+            try {
+                const response = await fetch('/mi-lamp/power', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ power: !currentPower })
+                });
+                const result = await response.json();
+                if (result.error) {
+                    showMiLampError('에러!: ' + result.error);
+                }
+            } catch (error) {
+                showMiLampError('네트워크 에러가 발생했습니다.');
+            }
+        }
+
+        async function updateMiLampStatus() {
+            try {
+                const response = await fetch('/mi-lamp/status');
+                const result = await response.json();
+                if (result.error) {
+                    showMiLampError('에러!: ' + result.error);
+                } else {
+                    document.querySelector('.milamp-power').textContent = result.power ? '켜짐' : '꺼짐';
+                    document.querySelector('.milamp-brightness').textContent = result.brightness;
+                    
+                    // Update color display
+                    let colorText = '';
+                    if (result.color.mode === 'color') {
+                        colorText = `RGB: #${result.color.rgb.toString(16).padStart(6, '0')}`;
+                    } else {
+                        colorText = `${result.color.kelvin}K`;
+                    }
+                    document.querySelector('.milamp-color').textContent = colorText;
+                    
+                    // Update controls
+                    document.getElementById('brightness').value = result.brightness;
+                    document.getElementById('brightness-value').textContent = result.brightness;
+                }
+            } catch (error) {
+                showMiLampError('네트워크 에러가 발생했습니다.');
+            }
+        }
 
         function showError(message) {
             errorElement.textContent = message;
         }
 
+        function showMiLampError(message) {
+            miLampErrorElement.textContent = message;
+        }
+
+        // Existing Minco light functions
         document.querySelector('.morse-form').addEventListener('submit', async (event) => {
             event.preventDefault();
             const formErrorElement = document.querySelector('.form-error');
@@ -204,7 +558,13 @@
             }
         }
 
+        // Initialize
         setInterval(updateStatus, 200);
+        setInterval(() => {
+            if (document.getElementById('milamp-tab').classList.contains('active')) {
+                updateMiLampStatus();
+            }
+        }, 1000);
     </script>
 </body>
 </html>
