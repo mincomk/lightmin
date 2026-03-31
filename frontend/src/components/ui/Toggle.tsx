@@ -37,9 +37,13 @@ export function Toggle({
     checked 
       ? (theme === 'dark' 
           ? 'bg-blue-600 focus:ring-blue-500' 
+          : theme === 'purple'
+          ? 'bg-indigo-500 focus:ring-indigo-400'
           : 'bg-blue-500 focus:ring-blue-400')
       : (theme === 'dark' 
           ? 'bg-gray-600 focus:ring-gray-500' 
+          : theme === 'purple'
+          ? 'bg-indigo-900/40 focus:ring-indigo-800'
           : 'bg-gray-300 focus:ring-gray-400')
   ].join(' ');
 
@@ -51,7 +55,7 @@ export function Toggle({
 
   const labelClasses = [
     'select-none',
-    theme === 'dark' ? 'text-gray-200' : 'text-gray-700',
+    theme === 'dark' ? 'text-gray-200' : theme === 'purple' ? 'text-indigo-200' : 'text-gray-700',
     disabled ? 'opacity-50' : ''
   ].join(' ');
 

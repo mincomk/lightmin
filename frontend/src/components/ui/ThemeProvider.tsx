@@ -8,34 +8,21 @@ interface ThemeProviderProps {
   defaultTheme?: Theme;
 }
 
-export function ThemeProvider({ children, defaultTheme = 'dark' }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    // Check localStorage first
-    const saved = localStorage.getItem('lightmin-theme') as Theme;
-    if (saved && (saved === 'light' || saved === 'dark')) {
-      return saved;
-    }
-    
-    // Check system preference
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-    
-    return defaultTheme;
-  });
+export function ThemeProvider({ children }: ThemeProviderProps) {
+  const [theme] = useState<Theme>('purple');
 
   const toggleTheme = () => {
-    setTheme((prev: Theme) => prev === 'light' ? 'dark' : 'light');
+    // Force purple mode - toggle disabled
   };
 
   useEffect(() => {
     // Save to localStorage
-    localStorage.setItem('lightmin-theme', theme);
+    localStorage.setItem('lightmin-theme', 'purple');
     
     // Update document class
-    document.documentElement.classList.remove('light', 'dark');
-    document.documentElement.classList.add(theme);
-  }, [theme]);
+    document.documentElement.classList.remove('light', 'dark', 'purple');
+    document.documentElement.classList.add('purple');
+  }, []);
 
   const value: ThemeContextType = {
     theme,

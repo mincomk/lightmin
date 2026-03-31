@@ -2,6 +2,7 @@
 
 import { useWebSocketConnection, useConnectionHealth } from '../../hooks/useWebSocket';
 import { webSocketService } from '../../services/websocket';
+import { useTheme } from './ThemeProvider';
 
 interface ConnectionStatusProps {
   showDetails?: boolean;
@@ -9,22 +10,23 @@ interface ConnectionStatusProps {
 }
 
 export function ConnectionStatus({ showDetails = false, className = '' }: ConnectionStatusProps) {
+  const { theme } = useTheme();
   const { connectionState, connect, disconnect } = useWebSocketConnection();
   const healthMetrics = useConnectionHealth();
 
   const getStatusColor = () => {
     switch (connectionState.status) {
       case 'connected':
-        return 'text-green-600 dark:text-green-400';
+        return theme === 'purple' ? 'text-emerald-400' : 'text-green-600 dark:text-green-400';
       case 'connecting':
       case 'reconnecting':
-        return 'text-yellow-600 dark:text-yellow-400';
+        return theme === 'purple' ? 'text-amber-400' : 'text-yellow-600 dark:text-yellow-400';
       case 'disconnected':
-        return 'text-gray-600 dark:text-gray-400';
+        return theme === 'purple' ? 'text-indigo-400' : 'text-gray-600 dark:text-gray-400';
       case 'error':
-        return 'text-red-600 dark:text-red-400';
+        return theme === 'purple' ? 'text-rose-400' : 'text-red-600 dark:text-red-400';
       default:
-        return 'text-gray-600 dark:text-gray-400';
+        return theme === 'purple' ? 'text-indigo-400' : 'text-gray-600 dark:text-gray-400';
     }
   };
 

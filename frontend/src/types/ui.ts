@@ -52,7 +52,7 @@ export interface TabItem {
 }
 
 // Theme types
-export type Theme = 'light' | 'dark';
+export type Theme = 'light' | 'dark' | 'purple';
 
 export interface ThemeContextType {
   theme: Theme;

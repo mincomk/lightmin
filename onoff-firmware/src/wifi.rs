@@ -44,7 +44,7 @@ pub async fn init_wifi(
     defmt::info!("Connected to Wi-Fi!");
 
     let net_config = embassy_net::Config::dhcpv4(Default::default());
-    static RESOURCES: static_cell::StaticCell<embassy_net::StackResources<3>> =
+    static RESOURCES: static_cell::StaticCell<embassy_net::StackResources<10>> =
         static_cell::StaticCell::new();
 
     let (stack, runner) = embassy_net::new(

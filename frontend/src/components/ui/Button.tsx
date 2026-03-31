@@ -32,15 +32,21 @@ export function Button({
   const variantClasses = {
     primary: theme === 'dark' 
       ? 'bg-blue-600 hover:bg-blue-700 text-white focus:ring-blue-500'
+      : theme === 'purple'
+      ? 'bg-indigo-600 hover:bg-indigo-500 text-white focus:ring-indigo-400'
       : 'bg-blue-500 hover:bg-blue-600 text-white focus:ring-blue-400',
     secondary: theme === 'dark'
       ? 'bg-gray-700 hover:bg-gray-600 text-gray-100 focus:ring-gray-500'
+      : theme === 'purple'
+      ? 'bg-indigo-800 hover:bg-indigo-700 text-indigo-100 focus:ring-indigo-500'
       : 'bg-gray-200 hover:bg-gray-300 text-gray-900 focus:ring-gray-400',
-    danger: theme === 'dark'
+    danger: theme === 'dark' || theme === 'purple'
       ? 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500'
       : 'bg-red-500 hover:bg-red-600 text-white focus:ring-red-400',
     ghost: theme === 'dark'
       ? 'bg-transparent hover:bg-gray-800 text-gray-300 focus:ring-gray-600'
+      : theme === 'purple'
+      ? 'bg-transparent hover:bg-indigo-900/60 text-indigo-300 focus:ring-indigo-800'
       : 'bg-transparent hover:bg-gray-100 text-gray-700 focus:ring-gray-300'
   };
 

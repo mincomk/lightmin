@@ -5,7 +5,7 @@ import { MincoLight, MiLamp } from './components/lights';
 export default function App() {
     return (
         <ThemeProvider defaultTheme="dark">
-            <Dashboard title="밍코 방 불은 공공재">
+            <Dashboard title="에토 방 불은 공공재">
                 <MincoLight />
                 <MiLamp />
             </Dashboard>

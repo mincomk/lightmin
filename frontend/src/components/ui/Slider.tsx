@@ -57,28 +57,28 @@ export function Slider({
 
   const headerClasses = [
     'flex items-center justify-between',
-    theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
+    theme === 'dark' ? 'text-gray-200' : theme === 'purple' ? 'text-indigo-200' : 'text-gray-700'
   ].join(' ');
 
   const labelClasses = [
     'text-sm font-medium',
-    theme === 'dark' ? 'text-gray-300' : 'text-gray-600'
+    theme === 'dark' ? 'text-gray-300' : theme === 'purple' ? 'text-indigo-300' : 'text-gray-600'
   ].join(' ');
 
   const valueClasses = [
     'text-sm font-mono',
-    theme === 'dark' ? 'text-gray-400' : 'text-gray-500'
+    theme === 'dark' ? 'text-gray-400' : theme === 'purple' ? 'text-indigo-400' : 'text-gray-500'
   ].join(' ');
 
   const trackClasses = [
     'relative h-2 rounded-full transition-all duration-200',
     isDragging ? 'scale-y-110' : '',
-    theme === 'dark' ? 'bg-gray-700' : 'bg-gray-200'
+    theme === 'dark' ? 'bg-gray-700' : theme === 'purple' ? 'bg-indigo-900/40' : 'bg-gray-200'
   ].join(' ');
 
   const fillClasses = [
     'absolute top-0 left-0 h-full rounded-full transition-all duration-200',
-    theme === 'dark' ? 'bg-blue-500' : 'bg-blue-400'
+    theme === 'dark' ? 'bg-blue-500' : theme === 'purple' ? 'bg-indigo-500' : 'bg-blue-400'
   ].join(' ');
 
   const thumbClasses = [
@@ -88,6 +88,8 @@ export function Slider({
     isDragging ? 'scale-110' : 'hover:scale-105',
     theme === 'dark' 
       ? 'bg-white border-2 border-blue-500 focus:ring-blue-500' 
+      : theme === 'purple'
+      ? 'bg-white border-2 border-indigo-500 focus:ring-indigo-400'
       : 'bg-white border-2 border-blue-400 focus:ring-blue-300'
   ].join(' ');
 

@@ -15,7 +15,7 @@ export function TransitionControls() {
 
   const labelClasses = [
     'block text-sm font-medium mb-2',
-    theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+    theme === 'dark' ? 'text-gray-300' : theme === 'purple' ? 'text-indigo-300' : 'text-gray-700'
   ].join(' ');
 
   const buttonGroupClasses = [
@@ -26,8 +26,11 @@ export function TransitionControls() {
     'w-24 px-3 py-1 text-sm rounded border transition-colors',
     theme === 'dark'
       ? 'bg-gray-800 border-gray-600 text-gray-200 placeholder-gray-400'
+      : theme === 'purple'
+      ? 'bg-indigo-950 border-indigo-800 text-indigo-100 placeholder-indigo-400'
       : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500',
-    'focus:outline-none focus:ring-2 focus:ring-blue-500'
+    theme === 'purple' ? 'focus:ring-indigo-500' : 'focus:ring-blue-500',
+    'focus:outline-none focus:ring-2'
   ].join(' ');
 
   const getButtonVariant = (mode: TransitionSettings['mode']) => {
@@ -91,7 +94,7 @@ export function TransitionControls() {
             className={inputClasses}
             placeholder="300"
           />
-          <span className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>
+          <span className={`text-sm ${theme === 'dark' ? 'text-gray-400' : theme === 'purple' ? 'text-indigo-400' : 'text-gray-600'}`}>
             ms
           </span>
         </div>

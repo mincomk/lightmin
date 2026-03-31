@@ -21,17 +21,17 @@ export function ColorPicker({
 
   const currentColorClasses = [
     'flex items-center gap-3 p-3 rounded-lg border',
-    theme === 'dark' ? 'border-gray-600 bg-gray-700/30' : 'border-gray-300 bg-gray-50'
+    theme === 'dark' ? 'border-gray-600 bg-gray-700/30' : theme === 'purple' ? 'border-indigo-800 bg-indigo-900/30' : 'border-gray-300 bg-gray-50'
   ].join(' ');
 
   const colorPreviewClasses = [
     'w-8 h-8 rounded-full border-2',
-    theme === 'dark' ? 'border-gray-500' : 'border-gray-400'
+    theme === 'dark' ? 'border-gray-500' : theme === 'purple' ? 'border-indigo-700' : 'border-gray-400'
   ].join(' ');
 
   const colorInfoClasses = [
     'flex-1',
-    theme === 'dark' ? 'text-gray-200' : 'text-gray-800'
+    theme === 'dark' ? 'text-gray-200' : theme === 'purple' ? 'text-indigo-100' : 'text-gray-800'
   ].join(' ');
 
   const pickerWrapperClasses = [

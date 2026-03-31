@@ -29,16 +29,20 @@ export function TemperaturePicker({
     value === preset.kelvin
       ? (theme === 'dark'
           ? 'border-blue-500 bg-blue-900/30 text-blue-300'
+          : theme === 'purple'
+          ? 'border-indigo-400 bg-indigo-900/40 text-indigo-200'
           : 'border-blue-400 bg-blue-50 text-blue-700')
       : (theme === 'dark'
           ? 'border-gray-600 bg-gray-700/50 text-gray-300 hover:border-gray-500'
+          : theme === 'purple'
+          ? 'border-indigo-800 bg-indigo-950/50 text-indigo-300 hover:border-indigo-700'
           : 'border-gray-300 bg-gray-100 text-gray-700 hover:border-gray-400'),
     disabled ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
   ].join(' ');
 
   const colorPreviewClasses = [
     'w-6 h-6 rounded-full border-2 mb-1',
-    theme === 'dark' ? 'border-gray-600' : 'border-gray-300'
+    theme === 'dark' ? 'border-gray-600' : theme === 'purple' ? 'border-indigo-800' : 'border-gray-300'
   ].join(' ');
 
   const nameClasses = [
@@ -51,17 +55,17 @@ export function TemperaturePicker({
 
   const currentColorClasses = [
     'flex items-center gap-3 p-3 rounded-lg border',
-    theme === 'dark' ? 'border-gray-600 bg-gray-700/30' : 'border-gray-300 bg-gray-50'
+    theme === 'dark' ? 'border-gray-600 bg-gray-700/30' : theme === 'purple' ? 'border-indigo-800 bg-indigo-950/30' : 'border-gray-300 bg-gray-50'
   ].join(' ');
 
   const currentColorPreviewClasses = [
     'w-8 h-8 rounded-full border-2',
-    theme === 'dark' ? 'border-gray-500' : 'border-gray-400'
+    theme === 'dark' ? 'border-gray-500' : theme === 'purple' ? 'border-indigo-700' : 'border-gray-400'
   ].join(' ');
 
   const currentColorTextClasses = [
     'flex-1',
-    theme === 'dark' ? 'text-gray-200' : 'text-gray-800'
+    theme === 'dark' ? 'text-gray-200' : theme === 'purple' ? 'text-indigo-100' : 'text-gray-800'
   ].join(' ');
 
   const handlePresetClick = (preset: typeof TEMPERATURE_PRESETS[0]) => {

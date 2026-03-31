@@ -47,6 +47,15 @@ The project is built with a clean separation between frontend and backend, utili
 - **UI Components**: Custom color picker, sliders, toggles, and theme management system
 - **Service Layer**: Type-safe API communication with comprehensive error handling
 
+**ESP32 Firmware Architecture (onoff-firmware):**
+- **Main Application** (`onoff-firmware/src/bin/main.rs`): Embassy executor with concurrent task spawning
+- **Wi-Fi Stack** (`onoff-firmware/src/wifi.rs`): Wi-Fi initialization with 10 socket resources for concurrent connections
+- **HTTP Server** (`onoff-firmware/src/http.rs`): Concurrent HTTP server with semaphore-controlled connection pooling
+  - Connection limiting: Up to 8 concurrent HTTP connections via `GreedySemaphore`
+  - Task-per-connection architecture with independent lifetimes and timeouts
+  - Configured timeouts: 5-10 seconds for read/write operations
+- **Relay Control** (`onoff-firmware/src/relay.rs`): Signal-based relay state management with atomic operations
+
 ## Technology Stack
 
 ### Backend Technologies
@@ -105,6 +114,17 @@ lightmin/
 │   ├── public/                # Static assets and favicon
 │   ├── package.json           # Frontend dependencies and scripts
 │   └── vite.config.ts         # Vite build configuration
+├── onoff-firmware/             # ESP32 Embassy firmware (Minco Light)
+│   ├── src/
+│   │   ├── bin/
+│   │   │   └── main.rs        # Main application entry point
+│   │   ├── wifi.rs            # Wi-Fi initialization with 10 socket resources
+│   │   ├── http.rs            # Concurrent HTTP server implementation
+│   │   ├── relay.rs           # Relay control logic
+│   │   └── lib.rs             # Library exports
+│   ├── Cargo.toml             # Rust dependencies and build configuration
+│   ├── build.rs               # Build script for ESP32 specific setup
+│   └── target/                # Compiled firmware output
 └── .gitignore                 # Git ignore patterns
 ```
 

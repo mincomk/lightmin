@@ -15,18 +15,20 @@ export function Card({
     'rounded-xl p-6 shadow-lg border transition-all duration-200',
     theme === 'dark'
       ? 'bg-gray-800 border-gray-700'
+      : theme === 'purple'
+      ? 'bg-indigo-900/50 border-indigo-800 backdrop-blur-md'
       : 'bg-white border-gray-200',
     className
   ].join(' ');
 
   const titleClasses = [
     'text-lg font-semibold mb-2',
-    theme === 'dark' ? 'text-gray-100' : 'text-gray-900'
+    theme === 'dark' || theme === 'purple' ? 'text-gray-100' : 'text-gray-900'
   ].join(' ');
 
   const subtitleClasses = [
     'text-sm mb-4',
-    theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+    theme === 'dark' || theme === 'purple' ? 'text-gray-400' : 'text-gray-600'
   ].join(' ');
 
   return (

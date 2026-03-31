@@ -8,8 +8,9 @@
 #![deny(clippy::large_stack_frames)]
 
 use esp_backtrace as _;
-use esp_hal::gpio::{Level, OutputConfig};
 use esp_println as _;
+
+use esp_hal::gpio::{Level, OutputConfig};
 
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
@@ -51,7 +52,7 @@ async fn main(spawner: Spawner) -> ! {
     let relay = new_relay(relay_signal);
 
     spawner.must_spawn(relay::relay_task(relay_signal, relay_output));
-    spawner.must_spawn(http::task(stack, &relay));
+    spawner.must_spawn(http::task(stack, spawner, &relay));
 
     loop {
         Timer::after(Duration::from_secs(1)).await;
